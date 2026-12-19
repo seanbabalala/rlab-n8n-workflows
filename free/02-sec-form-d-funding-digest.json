@@ -1,13 +1,52 @@
 {
-  "name": "rlab.works — SEC Form D Operating Company Funding Digest (Free)",
+  "name": "Track SEC Form D Operating Company Fundings (Noise-Filtered Digest)",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## SEC Form D Operating-Company Funding Digest\n\n### What this workflow does\nPolls the official SEC EDGAR Form D feed every 6 hours (pre-filtered to strip pooled investment funds, SPVs, and REITs) and formats newly funded operating companies for B2B sales, VC scouting, or CRM enrichment.\n\n### Quick Setup (Zero API Key Required)\n1. Click **Test Workflow** to pull the latest 10 operating-company filings.\n2. Optionally append `&q=ai` or `&q=robotics` to the HTTP Request URL to filter by keyword, or switch `source=` to `usaspending`, `openfda`, or `clinicaltrials`.\n3. Connect a Slack, Gmail, Notion, or HubSpot node after **Format Operating Companies** to route alerts.",
+        "height": 300,
+        "width": 410,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-230, 150]
+    },
+    {
+      "parameters": {
+        "content": "### Step 1 & 2: Schedule & Fetch Filtered Feed\n- Runs automatically every 6 hours (aligned with official SEC EDGAR ingestion).\n- Calls `GET https://alerts.sente.in/api/feed?source=sec_form_d` — completely free, public JSON, no API key required.",
+        "height": 180,
+        "width": 420,
+        "color": 5
+      },
+      "id": "sticky-fetch",
+      "name": "Sticky Note — Polling & Feed",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [220, 70]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: Format Clean Records\n- Extracts `title`, `entity`, `published_date`, and the official SEC EDGAR filing `url` for the 10 most recent operating-company offerings.\n- Wire the output directly to Slack, Discord, Email, Google Sheets, or your CRM.",
+        "height": 180,
+        "width": 380,
+        "color": 6
+      },
+      "id": "sticky-format",
+      "name": "Sticky Note — Output & Downstream",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [680, 70]
+    },
     {
       "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 6 }] } },
       "id": "cron-1",
       "name": "Every 6 Hours",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [240, 300]
+      "position": [240, 320]
     },
     {
       "parameters": {
@@ -15,10 +54,10 @@
         "url": "https://alerts.sente.in/api/feed?source=sec_form_d"
       },
       "id": "http-feed",
-      "name": "Fetch Filtered Form D Feed (rlab.works)",
+      "name": "Fetch Filtered Form D Feed",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [500, 300]
+      "position": [500, 320]
     },
     {
       "parameters": {
@@ -28,13 +67,13 @@
       "name": "Format Operating Companies",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [760, 300]
+      "position": [760, 320]
     }
   ],
   "connections": {
-    "Every 6 Hours": { "main": [[{ "node": "Fetch Filtered Form D Feed (rlab.works)", "type": "main", "index": 0 }]] },
-    "Fetch Filtered Form D Feed (rlab.works)": { "main": [[{ "node": "Format Operating Companies", "type": "main", "index": 0 }]] }
+    "Every 6 Hours": { "main": [[{ "node": "Fetch Filtered Form D Feed", "type": "main", "index": 0 }]] },
+    "Fetch Filtered Form D Feed": { "main": [[{ "node": "Format Operating Companies", "type": "main", "index": 0 }]] }
   },
   "settings": { "executionOrder": "v1" },
-  "meta": { "author": "rlab.works", "homepage": "https://alerts.sente.in" }
+  "meta": { "author": "rlab.works" }
 }

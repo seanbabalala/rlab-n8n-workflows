@@ -1,13 +1,52 @@
 {
-  "name": "rlab.works — Weekly Domain DMARC & WCAG 2.2 Compliance Monitor (Free)",
+  "name": "Weekly Domain DMARC, SPF & WCAG 2.2 Accessibility Compliance Monitor",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly DMARC / SPF & WCAG 2.2 EAA Monitor\n\n### What this workflow does\nRuns every Monday to check any website and domain in parallel for:\n1. **Email Authentication & Deliverability**: SPF 10-DNS-lookup limit, DMARC policy, DKIM, MTA-STS, CAA, and HTTP security headers.\n2. **EU Accessibility Act (WCAG 2.2)**: Missing `<html lang>`, missing image `alt` text, landmarks, and viewport zoom restrictions.\n\n### Quick Setup (Zero API Key Needed)\n1. Replace `example.com` in both HTTP Request nodes with your own domain and URL.\n2. Uses the free stateless edge API at `https://mcp.sente.in` (25 free calls/day per IP, no signup required).\n3. Attach an IF node (`$json.score < 80`) + Slack or Email node to get alerted only when a score drops.",
+        "height": 330,
+        "width": 420,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-240, 140]
+    },
+    {
+      "parameters": {
+        "content": "### Branch A: Live DNS-over-HTTPS DMARC & SPF Audit\n- Calls `POST https://mcp.sente.in/v1/tools/dmarc_domain_audit`.\n- Returns `score` (0–100), `grade` (A–F), SPF recursive lookup count, DMARC policy, and exact DNS fix recommendations.",
+        "height": 150,
+        "width": 440,
+        "color": 5
+      },
+      "id": "sticky-dmarc",
+      "name": "Sticky Note — Email Auth Audit",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [480, 40]
+    },
+    {
+      "parameters": {
+        "content": "### Branch B: WCAG 2.2 / EU EAA Homepage Check\n- Calls `POST https://mcp.sente.in/v1/tools/wcag_seo_audit` with `mode: \"wcag\"` (or switch to `\"seo_geo\"` for Technical SEO + `/llms.txt` checks).\n- Returns structured `score`, `grade`, and actionable `issues[]`.",
+        "height": 150,
+        "width": 440,
+        "color": 6
+      },
+      "id": "sticky-wcag",
+      "name": "Sticky Note — Accessibility Audit",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [480, 560]
+    },
     {
       "parameters": { "rule": { "interval": [{ "field": "weeks", "weeksInterval": 1 }] } },
       "id": "cron-weekly",
       "name": "Weekly Monday Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [240, 300]
+      "position": [240, 320]
     },
     {
       "parameters": {
@@ -15,10 +54,10 @@
         "url": "https://mcp.sente.in/v1/tools/dmarc_domain_audit",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\"domain\":\"sente.in\"}"
+        "jsonBody": "{\"domain\":\"example.com\"}"
       },
       "id": "http-dmarc",
-      "name": "Audit DMARC & SPF (rlab.works)",
+      "name": "Audit DMARC & SPF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [520, 220]
@@ -29,10 +68,10 @@
         "url": "https://mcp.sente.in/v1/tools/wcag_seo_audit",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\"url\":\"https://sente.in\",\"mode\":\"wcag\"}"
+        "jsonBody": "{\"url\":\"https://example.com\",\"mode\":\"wcag\"}"
       },
       "id": "http-wcag",
-      "name": "Audit WCAG 2.2 / EAA (rlab.works)",
+      "name": "Audit WCAG 2.2 / EAA",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [520, 400]
@@ -41,11 +80,11 @@
   "connections": {
     "Weekly Monday Trigger": {
       "main": [[
-        { "node": "Audit DMARC & SPF (rlab.works)", "type": "main", "index": 0 },
-        { "node": "Audit WCAG 2.2 / EAA (rlab.works)", "type": "main", "index": 0 }
+        { "node": "Audit DMARC & SPF", "type": "main", "index": 0 },
+        { "node": "Audit WCAG 2.2 / EAA", "type": "main", "index": 0 }
       ]]
     }
   },
   "settings": { "executionOrder": "v1" },
-  "meta": { "author": "rlab.works", "homepage": "https://dmarc.sente.in" }
+  "meta": { "author": "rlab.works" }
 }

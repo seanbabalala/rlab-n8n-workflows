@@ -1,13 +1,52 @@
 {
-  "name": "rlab.works — EU E-Invoice Validator & DATEV Export Pipeline (Free)",
+  "name": "Validate EU E-Invoices (XRechnung / ZUGFeRD / Peppol) & Export German DATEV EXTF",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## EU E-Invoice Validator & DATEV EXTF Pipeline\n\n### What this workflow does\nAutomates incoming European B2B e-invoice compliance checks (EN 16931, XRechnung 3.0, ZUGFeRD 2.5, Factur-X 1.09, Peppol BIS 3.0) and converts valid invoices directly into a ready-to-import **German DATEV EXTF Buchungsstapel CSV**.\n\n### Quick Setup (Zero API Key Needed to Start)\n1. Click **Test Workflow** or activate it to get your Webhook POST URL.\n2. Send a JSON payload with `{\"xmlContent\": \"<?xml ...>\"}` to `/webhook/rlab-einvoice-intake`.\n3. Uses the stateless Cloudflare Edge API at `https://sente.in` (15 free calls/day per IP, zero file retention; optional `Authorization: Bearer snt_...` header for high-volume Pro/Suite tiers).",
+        "height": 320,
+        "width": 400,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Sticky Note — Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-220, 140]
+    },
+    {
+      "parameters": {
+        "content": "### Step 1 & 2: Receive XML & Run EN 16931 Checks\n- Accepts raw UBL 2.1 or UN/CEFACT CII XML via Webhook POST.\n- Calls `POST https://sente.in/v1/validate` to verify BR-DE (including Leitweg-ID), BR-CO arithmetic sums, EU VAT IDs, French SIRET Luhn, and ISO 13616 IBAN Mod-97 checksums.\n- Change `language` to `'de'`, `'fr'`, or `'en'` for localized diagnostics.",
+        "height": 210,
+        "width": 440,
+        "color": 5
+      },
+      "id": "sticky-validate",
+      "name": "Sticky Note — Validation Step",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [220, 40]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3 & 4: Branch on Validity & Export DATEV EXTF\n- **True branch**: Calls `POST https://sente.in/v1/export/datev` to generate semicolon-delimited DATEV EXTF 700 CSV with German comma decimals and BU-Schlüssel (`direction: 'incoming'` or `'outgoing'`).\n- **False branch**: Connect Slack, Gmail, or Email Send here to alert your accounting team with `$json.validation.issues`.",
+        "height": 210,
+        "width": 440,
+        "color": 6
+      },
+      "id": "sticky-export",
+      "name": "Sticky Note — Branch & DATEV Export",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [720, 40]
+    },
     {
       "parameters": { "httpMethod": "POST", "path": "rlab-einvoice-intake", "responseMode": "lastNode" },
       "id": "webhook-1",
       "name": "Receive Invoice XML",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300]
+      "position": [240, 320]
     },
     {
       "parameters": {
@@ -18,10 +57,10 @@
         "jsonBody": "={{ JSON.stringify({ xmlContent: $json.body.xmlContent || $json.xmlContent, language: 'en' }) }}"
       },
       "id": "http-validate",
-      "name": "Validate EN 16931 (rlab.works)",
+      "name": "Validate EN 16931 (Sente)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [500, 300]
+      "position": [500, 320]
     },
     {
       "parameters": {
@@ -33,7 +72,7 @@
       "name": "Is Invoice Valid?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [760, 300]
+      "position": [760, 320]
     },
     {
       "parameters": {
@@ -41,20 +80,20 @@
         "url": "https://sente.in/v1/export/datev",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ direction: 'incoming', files: [{ filename: 'invoice.xml', xmlContent: $('Receive Invoice XML').item.json.body.xmlContent }] }) }}"
+        "jsonBody": "={{ JSON.stringify({ direction: 'incoming', files: [{ filename: 'invoice.xml', xmlContent: $('Receive Invoice XML').item.json.body.xmlContent || $('Receive Invoice XML').item.json.xmlContent }] }) }}"
       },
       "id": "http-datev",
       "name": "Export German DATEV EXTF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1040, 220]
+      "position": [1040, 260]
     }
   ],
   "connections": {
-    "Receive Invoice XML": { "main": [[{ "node": "Validate EN 16931 (rlab.works)", "type": "main", "index": 0 }]] },
-    "Validate EN 16931 (rlab.works)": { "main": [[{ "node": "Is Invoice Valid?", "type": "main", "index": 0 }]] },
+    "Receive Invoice XML": { "main": [[{ "node": "Validate EN 16931 (Sente)", "type": "main", "index": 0 }]] },
+    "Validate EN 16931 (Sente)": { "main": [[{ "node": "Is Invoice Valid?", "type": "main", "index": 0 }]] },
     "Is Invoice Valid?": { "main": [[{ "node": "Export German DATEV EXTF", "type": "main", "index": 0 }], []] }
   },
   "settings": { "executionOrder": "v1" },
-  "meta": { "author": "rlab.works", "homepage": "https://sente.in" }
+  "meta": { "author": "rlab.works" }
 }
